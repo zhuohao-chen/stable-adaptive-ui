@@ -30,11 +30,13 @@ from stableui.problem import (
     layout_matrix,
     total_utility,
 )
+from stableui.tracing import DPTrace, accepts_trace, active_trace
 
 #: Above this many entries the full L x L overlap matrix is not materialised.
 MAX_DENSE_ENTRIES = 25_000_000
 
 
+@accepts_trace
 def solve_dp(inst: Instance, max_dense_entries: int = MAX_DENSE_ENTRIES) -> Solution:
     """Solve ``inst`` exactly with dynamic programming.
 
@@ -42,11 +44,14 @@ def solve_dp(inst: Instance, max_dense_entries: int = MAX_DENSE_ENTRIES) -> Solu
         inst: Problem instance.
         max_dense_entries: Threshold on ``L * L`` above which the overlap
             matrix is recomputed in column chunks instead of stored densely.
+        trace: Optional :class:`~stableui.tracing.DPTrace` (keyword only) that
+            receives the Bellman table and back-pointers (for visualisation).
 
     Returns:
         An optimal solution.
     """
     k, lam = inst.k, inst.lam
+    trace = active_trace(DPTrace)
     layouts = enumerate_layouts(inst.n_apps, k)
     n_layouts = len(layouts)
     member = layout_matrix(layouts, inst.n_apps)
@@ -65,6 +70,8 @@ def solve_dp(inst: Instance, max_dense_entries: int = MAX_DENSE_ENTRIES) -> Solu
         best = layout_values[0] - lam * (k - member_f @ init_vec)
 
     back = np.zeros((inst.horizon, n_layouts), dtype=np.int32)
+    if trace is not None:
+        trace.record(best)
     for t in range(1, inst.horizon):
         new_best = np.empty(n_layouts)
         for start in range(0, n_layouts, n_layouts if dense else chunk):
@@ -78,6 +85,12 @@ def solve_dp(inst: Instance, max_dense_entries: int = MAX_DENSE_ENTRIES) -> Solu
             back[t, start:stop] = arg
             new_best[start:stop] = cand[arg, np.arange(stop - start)]
         best = new_best + layout_values[t]
+        if trace is not None:
+            trace.record(best)
+
+    if trace is not None:
+        trace.back = back.tolist()
+        trace.layout_values = layout_values.tolist()
 
     idx = int(np.argmax(best))
     indices = [idx]

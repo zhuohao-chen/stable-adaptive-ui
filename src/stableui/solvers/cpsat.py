@@ -26,11 +26,34 @@ rounded; the returned utility is recomputed exactly in floating point.
 
 from __future__ import annotations
 
+import functools
+
 from ortools.sat.python import cp_model
 
 from stableui.problem import Instance, Layout, Solution, total_utility
+from stableui.tracing import ConvergenceTrace, accepts_trace, active_trace
 
 
+class _ProgressCallback(cp_model.CpSolverSolutionCallback):
+    """Records objective and bound of every improving solution."""
+
+    def __init__(self, trace: ConvergenceTrace, scale: int) -> None:
+        super().__init__()
+        self._trace = trace
+        self._scale = scale
+
+    def on_solution_callback(self) -> None:
+        """Called by CP-SAT each time it finds an improving solution."""
+        self._trace.points.append(
+            (
+                self.wall_time,
+                self.objective_value / self._scale,
+                self.best_objective_bound / self._scale,
+            )
+        )
+
+
+@accepts_trace
 def solve_cpsat(
     inst: Instance,
     time_limit: float | None = 60.0,
@@ -45,6 +68,8 @@ def solve_cpsat(
         num_workers: Number of CP-SAT search workers. ``1`` keeps the
             comparison with the single-threaded Python solvers fair.
         scale: Multiplier applied to values and penalty before rounding.
+        trace: Optional :class:`~stableui.tracing.ConvergenceTrace` (keyword
+            only) that records incumbent and bound over time (for visualisation).
 
     Returns:
         The best solution found; ``stats["optimal"]`` reports whether CP-SAT
@@ -74,7 +99,16 @@ def solve_cpsat(
     if time_limit is not None:
         solver.parameters.max_time_in_seconds = float(time_limit)
     solver.parameters.num_workers = num_workers
+    trace = active_trace(ConvergenceTrace)
+    if trace is not None:
+        trace.n_variables = len(model.proto.variables)
+        trace.n_constraints = len(model.proto.constraints)
+        # Hand a progress callback to the unchanged ``solver.solve`` call below.
+        callback = _ProgressCallback(trace, scale)
+        solver.solve = functools.partial(solver.solve, solution_callback=callback)
     status = solver.solve(model)
+    if trace is not None:
+        trace.final_bound = solver.best_objective_bound / scale
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         raise RuntimeError(f"CP-SAT failed with status {solver.status_name(status)}")
 

@@ -36,6 +36,7 @@ from stableui.problem import (
     total_utility,
 )
 from stableui.solvers.greedy import solve_greedy
+from stableui.tracing import BnBTrace, accepts_trace, active_trace
 
 _EPS = 1e-9
 
@@ -61,6 +62,11 @@ class _Search:
         self.best_utility = greedy.utility
         self.best_plan = [self.layouts.index(layout) for layout in greedy.plan]
         self.path: list[int] = []
+        self.trace = active_trace(BnBTrace)
+        self.parents = [0]  # tracing only: ids of the nodes on the current path
+        if self.trace is not None:
+            self.trace.root_bound = float(self.suffix[0])
+            self.trace.incumbent(0, self.best_utility, self.best_plan)
 
     def _child_scores(self, t: int, prev_idx: int | None) -> np.ndarray:
         """Immediate utility of every layout in period ``t`` after ``prev_idx``."""
@@ -94,6 +100,8 @@ class _Search:
             if acc > self.best_utility + _EPS:
                 self.best_utility = acc
                 self.best_plan = list(self.path)
+                if self.trace is not None:
+                    self.trace.incumbent(self.nodes, acc, self.best_plan)
             return
         scores = self._child_scores(t, prev_idx)
         order = np.argsort(-scores, kind="stable")
@@ -104,13 +112,23 @@ class _Search:
             child_acc = acc + scores[j]
             if child_acc + self.suffix[t + 1] <= self.best_utility + _EPS:
                 self.pruned += len(order) - rank
+                if self.trace is not None:
+                    bound = child_acc + self.suffix[t + 1]
+                    self.trace.prune(self.parents[-1], t + 1, len(order) - rank, bound)
                 break
             self.nodes += 1
+            if self.trace is not None:
+                ub = child_acc + self.suffix[t + 1]
+                self.trace.node(self.nodes, self.parents[-1], t + 1, int(j), child_acc, ub)
+                self.parents.append(self.nodes)
             self.path.append(int(j))
             self.run(t + 1, int(j), child_acc)
+            if self.trace is not None:
+                self.parents.pop()
             self.path.pop()
 
 
+@accepts_trace
 def solve_branch_bound(
     inst: Instance, node_limit: int | None = None, time_limit: float | None = None
 ) -> Solution:
@@ -123,6 +141,8 @@ def solve_branch_bound(
             ``False``.
         time_limit: Optional wall-clock limit in seconds, handled like
             ``node_limit``.
+        trace: Optional :class:`~stableui.tracing.BnBTrace` (keyword only) that
+            records the search tree and incumbent history (for visualisation).
 
     Returns:
         The best solution found (optimal unless a limit was reached).
