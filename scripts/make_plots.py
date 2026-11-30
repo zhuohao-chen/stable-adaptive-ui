@@ -134,6 +134,54 @@ def real_figures(df: pd.DataFrame, out: Path) -> pd.DataFrame:
     return df.groupby(["lam", "horizon", "solver"])[metrics].mean().round(4).reset_index()
 
 
+def regime_figure(df: pd.DataFrame, out: Path) -> None:
+    """Fastest exact solver that proved optimality, per (n, T) cell."""
+    times = {}
+    for (n, horizon, solver), group in df.groupby(["n_apps", "horizon", "solver"]):
+        if group["optimal"].astype(bool).all() and group["time_median_s"].notna().all():
+            times[(n, horizon, solver)] = group["time_median_s"].median()
+    ns = sorted(df["n_apps"].unique())
+    ts = sorted(df["horizon"].unique())
+    fig, ax = plt.subplots(figsize=(8, 0.42 * len(ns) + 1.2))
+    for i, n in enumerate(ns):
+        for j, horizon in enumerate(ts):
+            cands = {
+                s: times[(n, horizon, s)]
+                for s in ("dp", "bnb", "cpsat")
+                if (n, horizon, s) in times
+            }
+            best = min(cands, key=cands.get) if cands else None
+            color = COLORS[best] if best else "#f0efec"
+            ax.add_patch(plt.Rectangle((j + 0.04, i + 0.06), 0.92, 0.88, color=color, lw=0))
+            label = "—"
+            if best:
+                t = cands[best]
+                label = f"{t:.2f} s" if t >= 1 else f"{1000 * t:.3g} ms"
+            ink = "#0b0b0b" if best in (None, "cpsat") else "white"
+            ax.text(j + 0.5, i + 0.5, label, ha="center", va="center", fontsize=7, color=ink)
+    ax.set_xlim(0, len(ts))
+    ax.set_ylim(0, len(ns))
+    ax.set_xticks([j + 0.5 for j in range(len(ts))], [str(t) for t in ts])
+    ax.set_yticks([i + 0.5 for i in range(len(ns))], [f"n = {n}" for n in ns])
+    ax.set_xlabel("horizon $T$")
+    ax.tick_params(length=0)
+    for side in ax.spines.values():
+        side.set_visible(False)
+    handles = [plt.Rectangle((0, 0), 1, 1, color=COLORS[s]) for s in ("dp", "bnb", "cpsat")]
+    ax.legend(
+        handles,
+        [LABELS[s] for s in ("dp", "bnb", "cpsat")],
+        loc="upper center",
+        bbox_to_anchor=(0.5, 1.12),
+        ncol=3,
+        fontsize=8,
+        frameon=False,
+    )
+    fig.tight_layout()
+    fig.savefig(out / "regime_map.png", dpi=200)
+    plt.close(fig)
+
+
 def main() -> None:
     """Generate every figure and table that has input data."""
     args = parse_args()
@@ -146,6 +194,9 @@ def main() -> None:
         cols = ["time_median_s", "peak_python_mb", "gap_to_dp", "optimal"]
         table = df.groupby(["sweep", "n_apps", "horizon", "lam", "L", "solver"])[cols].mean()
         table.round(5).to_csv(out / "scalability_table.csv")
+    regime = results / "regime.csv"
+    if regime.exists():
+        regime_figure(pd.read_csv(regime), out)
     real = results / "real.csv"
     if real.exists():
         real_figures(pd.read_csv(real), out).to_csv(out / "real_table.csv", index=False)

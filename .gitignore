@@ -14,3 +14,10 @@ data/*
 
 *.log
 .DS_Store
+
+# Web app: dependencies, build output and generated data.
+# web/public/data is derived from LSApp; regenerate with scripts/export_viz.py.
+web/node_modules/
+web/dist/
+web/public/data/
+web/*.tsbuildinfo

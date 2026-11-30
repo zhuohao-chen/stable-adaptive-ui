@@ -1,0 +1,161 @@
+/*
+ * Design tokens. Every colour in the app is referenced by role.
+ * Categorical slots follow the validated reference palette in fixed order:
+ *   1 blue  = DP / Lookahead H=6      2 orange = Greedy (myopic)
+ *   3 aqua  = Branch & bound          4 yellow = CP-SAT
+ * Four series are only ever shown together in line charts (adjacent-pair
+ * validated) and always with marker shapes + direct labels as a second channel.
+ */
+
+:root {
+  color-scheme: light;
+  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+
+  --page: #f6f6f3;
+  --surface: #fcfcfb;
+  --surface-2: #f1f0ec;
+  --surface-3: #e8e7e2;
+  --overlay: rgba(252, 252, 251, 0.82);
+  --border: rgba(11, 11, 11, 0.09);
+  --border-strong: rgba(11, 11, 11, 0.16);
+  --grid: #e8e7e1;
+  --axis: #c3c2b7;
+
+  --ink-1: #0b0b0b;
+  --ink-2: #52514e;
+  --ink-3: #75736d;
+  --ink-inverse: #ffffff;
+
+  --accent: #2a78d6;
+  --accent-soft: rgba(42, 120, 214, 0.1);
+  --focus: #2a78d6;
+
+  --c-dp: #2a78d6;
+  --c-greedy: #eb6834;
+  --c-bnb: #1baf7a;
+  --c-cpsat: #eda100;
+  --c-h6: #2a78d6;
+  --c-h3: #86b6ef;
+
+  --good: #0ca30c;
+  --good-ink: #006300;
+  --good-soft: rgba(12, 163, 12, 0.12);
+  --critical: #d03b3b;
+  --critical-soft: rgba(208, 59, 59, 0.1);
+  --warning: #fab219;
+
+  --seq-0: #f1f0ec;
+  --seq-1: #cde2fb;
+  --seq-2: #9ec5f4;
+  --seq-3: #6da7ec;
+  --seq-4: #3987e5;
+  --seq-5: #256abf;
+  --seq-6: #184f95;
+  --seq-7: #0d366b;
+
+  --shadow-1: 0 1px 2px rgba(11, 11, 11, 0.05);
+  --shadow-2: 0 1px 2px rgba(11, 11, 11, 0.06), 0 8px 24px rgba(11, 11, 11, 0.07);
+  --shadow-pop: 0 4px 12px rgba(11, 11, 11, 0.1), 0 24px 48px rgba(11, 11, 11, 0.12);
+
+  --phone-bezel: #16161a;
+  --phone-screen-top: #dfe8f6;
+  --phone-screen-bottom: #f3efe9;
+
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 14px;
+  --radius-xl: 20px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --surface-2: #222220;
+    --surface-3: #2c2c2a;
+    --overlay: rgba(26, 26, 25, 0.86);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.15);
+    --grid: #2c2c2a;
+    --axis: #42423f;
+    --ink-1: #f0efec;
+    --ink-2: #c3c2b7;
+    --ink-3: #8f8d86;
+    --ink-inverse: #0b0b0b;
+    --accent: #3987e5;
+    --accent-soft: rgba(57, 135, 229, 0.16);
+    --focus: #5598e7;
+    --c-dp: #3987e5;
+    --c-greedy: #d95926;
+    --c-bnb: #199e70;
+    --c-cpsat: #c98500;
+    --c-h6: #3987e5;
+    --c-h3: #9ec5f4;
+    --good: #0ca30c;
+    --good-ink: #2fbf2f;
+    --good-soft: rgba(12, 163, 12, 0.18);
+    --critical: #e05a5a;
+    --critical-soft: rgba(224, 90, 90, 0.16);
+    --seq-0: #222220;
+    --seq-1: #0d366b;
+    --seq-2: #104281;
+    --seq-3: #184f95;
+    --seq-4: #1c5cab;
+    --seq-5: #2a78d6;
+    --seq-6: #5598e7;
+    --seq-7: #9ec5f4;
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+    --shadow-pop: 0 4px 12px rgba(0, 0, 0, 0.45), 0 24px 48px rgba(0, 0, 0, 0.5);
+    --phone-bezel: #050505;
+    --phone-screen-top: #1b2433;
+    --phone-screen-bottom: #191717;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0d0d0d;
+  --surface: #1a1a19;
+  --surface-2: #222220;
+  --surface-3: #2c2c2a;
+  --overlay: rgba(26, 26, 25, 0.86);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.15);
+  --grid: #2c2c2a;
+  --axis: #42423f;
+  --ink-1: #f0efec;
+  --ink-2: #c3c2b7;
+  --ink-3: #8f8d86;
+  --ink-inverse: #0b0b0b;
+  --accent: #3987e5;
+  --accent-soft: rgba(57, 135, 229, 0.16);
+  --focus: #5598e7;
+  --c-dp: #3987e5;
+  --c-greedy: #d95926;
+  --c-bnb: #199e70;
+  --c-cpsat: #c98500;
+  --c-h6: #3987e5;
+  --c-h3: #9ec5f4;
+  --good: #0ca30c;
+  --good-ink: #2fbf2f;
+  --good-soft: rgba(12, 163, 12, 0.18);
+  --critical: #e05a5a;
+  --critical-soft: rgba(224, 90, 90, 0.16);
+  --seq-0: #222220;
+  --seq-1: #0d366b;
+  --seq-2: #104281;
+  --seq-3: #184f95;
+  --seq-4: #1c5cab;
+  --seq-5: #2a78d6;
+  --seq-6: #5598e7;
+  --seq-7: #9ec5f4;
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-pop: 0 4px 12px rgba(0, 0, 0, 0.45), 0 24px 48px rgba(0, 0, 0, 0.5);
+  --phone-bezel: #050505;
+  --phone-screen-top: #1b2433;
+  --phone-screen-bottom: #191717;
+}
